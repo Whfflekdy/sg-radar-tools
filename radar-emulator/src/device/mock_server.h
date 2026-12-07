@@ -32,6 +32,8 @@ public:
 	void broadcastFrame(const retina::Frame& frame);
 
 	Stats getStats() const;
+	int takeConnectEvents() { return m_connectEvents.exchange(0); } // ElevSafe
+	void disconnectAllClients(); // ElevSafe: 장면이 바뀌면 연결을 끊어 백엔드가 새 세션(B·C 초기화)으로 다시 붙게 함
 
 private:
 	class ClientSession;
@@ -51,6 +53,7 @@ private:
 
 	std::vector<std::shared_ptr<ClientSession>> m_clients;
 	std::atomic_int m_clientCount = 0;
+	std::atomic_int m_connectEvents = 0; // ElevSafe: 새 클라이언트 연결 횟수
 
 	std::thread m_thread;
 	std::atomic_bool m_running = false;

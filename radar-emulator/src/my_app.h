@@ -53,6 +53,7 @@ private:
 	std::unique_ptr<PointCloudDataset> m_dataset;
 	std::unique_ptr<PlaybackController> m_controller;
 	std::unique_ptr<MockServer> m_server;
+	std::string m_lastRecordName; // ElevSafe: 장면 바뀜 감지
 
 	std::vector<std::unique_ptr<DockingWindow>> m_windows;
 	WindowFont m_fonts;

@@ -12,6 +12,7 @@
 #include <cstring>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -40,6 +41,8 @@ namespace
 			return "Restart from beginning";
 		case PlaybackController::LoopMode::RestartFromActivationStart:
 			return "Restart from hold start";
+		case PlaybackController::LoopMode::StopAtEnd:
+			return "Stop at end";
 		default:
 			return "Unknown";
 		}
@@ -233,7 +236,8 @@ void ControlWindow::drawPlaybackSection()
 	static const char* kLoopModeItems =
 		"Random restart\0"
 		"Restart from beginning\0"
-		"Restart from hold start\0";
+		"Restart from hold start\0"
+		"Stop at end\0";
 	ImGui::TextUnformatted("Loop mode");
 	ImGui::SetNextItemWidth(-FLT_MIN);
 	if (ImGui::Combo("##LoopMode", &loop_mode, kLoopModeItems))
@@ -406,6 +410,18 @@ void ControlWindow::applyPendingLoadResult()
 		m_controller->setDefaultRecordName(m_dataset->getFirstAvailableRecordName());
 
 	log() << "[info] dataset: completed loading " << result->folderPath.string() << "\n";
+
+	// ElevSafe: 고른 폴더를 파일에 적음 → elevsafe_round_auto.ps1 이 보고 그 회차 cfg 로 백엔드를 다시 켬
+	{
+		std::error_code ec;
+		const auto marker = std::filesystem::temp_directory_path(ec) / "elevsafe_emulator_folder.txt";
+		std::ofstream out(marker, std::ios::trunc);
+		if (out)
+		{
+			out << result->folderPath.string() << "\n";
+			log() << "[info] ElevSafe: folder written to " << marker.string() << "\n";
+		}
+	}
 }
 
 void ControlWindow::joinLoaderIfReady()

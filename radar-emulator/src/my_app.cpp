@@ -227,6 +227,26 @@ void MyApp::drawFrame()
 		if (window->isOpen())
 			window->draw(ImVec2(-1.0f, -1.0f));
 
+	// ElevSafe: 장면(Default record 또는 Launchpad)이 바뀌면 연결을 끊음 → 백엔드(--radar-reconnect)가 새 세션으로 다시 붙음
+	{
+		const std::string& def = m_controller->getDefaultRecordName();
+		const auto& held = m_controller->getHeldRecordName();
+		const std::string wanted = held.has_value() ? *held : def;
+		if (!m_lastRecordName.empty() && wanted != m_lastRecordName && m_server)
+		{
+			m_server->disconnectAllClients();
+			m_controller->restartFromBeginning();
+		}
+		m_lastRecordName = wanted;
+	}
+
+	// ElevSafe: 백엔드가 새로 연결되면 현재 녹화를 0번 프레임부터 다시 보냄
+	if (m_server && m_server->takeConnectEvents() > 0)
+	{
+		m_controller->restartFromBeginning();
+		m_console.getOutput() << "[info] ElevSafe: client connected -> restart record from frame 0\n";
+	}
+
 	PlaybackController::Output output;
 	int safety_counter = 0;
 	while (safety_counter < 8 && m_controller->popDueFrame(output))

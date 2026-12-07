@@ -19,6 +19,7 @@ public:
 		RandomRestart,
 		RestartFromBeginning,
 		RestartFromActivationStart,
+		StopAtEnd, // ElevSafe: 끝까지 한 번만 재생하고 멈춤 (시간이 뒤로 튀지 않게)
 	};
 
 	struct Output
@@ -48,6 +49,7 @@ public:
 	LoopMode getLoopMode() const;
 
 	void reset();
+	void restartFromBeginning(); // ElevSafe: 현재 녹화를 0번 프레임부터 다시
 	bool popDueFrame(Output& out_output);
 
 	const Output& getLastOutput() const;
@@ -75,7 +77,8 @@ private:
 	std::uint32_t m_streamFrameCount = 0;
 
 	float m_fps = 20.0f;
-	LoopMode m_loopMode = LoopMode::RandomRestart;
+	LoopMode m_loopMode = LoopMode::StopAtEnd; // ElevSafe: 기본값을 한 번 재생으로
+	bool m_finished = false;
 	bool m_forceEmit = true;
 	bool m_hasEmissionClock = false;
 	std::chrono::steady_clock::time_point m_lastEmitTime;

@@ -75,6 +75,13 @@ void PlaybackController::reset()
 	m_lastOutput = {};
 	m_forceEmit = true;
 	m_hasEmissionClock = false;
+	m_finished = false;
+}
+
+void PlaybackController::restartFromBeginning()
+{
+	// 활성 녹화를 비우면 다음 popDueFrame 에서 activateRecord 가 0번부터 다시 시작함
+	reset();
 }
 
 bool PlaybackController::popDueFrame(Output& out_output)
@@ -85,6 +92,8 @@ bool PlaybackController::popDueFrame(Output& out_output)
 		return false;
 	if (!reconcileActiveRecord())
 		return false;
+	if (m_finished)
+		return false; // StopAtEnd: 마지막 프레임까지 보냈으면 더 보내지 않음
 	if (!tryAdvanceClock())
 		return false;
 
@@ -111,7 +120,12 @@ bool PlaybackController::popDueFrame(Output& out_output)
 
 	++m_nextFrameIndex;
 	if (m_nextFrameIndex >= record->totalFrames)
-		m_nextFrameIndex = chooseLoopIndex(record->totalFrames);
+	{
+		if (m_loopMode == LoopMode::StopAtEnd)
+			m_finished = true;
+		else
+			m_nextFrameIndex = chooseLoopIndex(record->totalFrames);
+	}
 
 	return true;
 }
@@ -202,7 +216,9 @@ bool PlaybackController::tryAdvanceClock()
 void PlaybackController::activateRecord(std::string name, std::size_t total_frames)
 {
 	m_activeRecordName = std::move(name);
-	m_activationStartIndex = chooseRandomIndex(total_frames);
+	(void)total_frames;
+	m_activationStartIndex = 0; // ElevSafe: 항상 0번 프레임부터 (원래는 무작위 위치)
+	m_finished = false;
 	m_nextFrameIndex = m_activationStartIndex;
 	m_forceEmit = true;
 }

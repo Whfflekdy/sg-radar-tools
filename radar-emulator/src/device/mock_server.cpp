@@ -278,6 +278,7 @@ void MockServer::startDeviceAccept()
 			m_clients.push_back(session);
 			m_clientCount = static_cast<int>(m_clients.size());
 			m_log << "[info] mock server: device client connected\n";
+			++m_connectEvents; // ElevSafe: 메인 루프에서 녹화를 0번부터 다시 시작
 			session->start();
 		}
 
@@ -294,6 +295,18 @@ void MockServer::handleHttpClient(const std::shared_ptr<retina::tcp::socket>& so
 		std::error_code ec;
 		socket->shutdown(retina::tcp::socket::shutdown_both, ec);
 		socket->close(ec);
+	});
+}
+
+void MockServer::disconnectAllClients()
+{
+	asio::post(m_io, [this]()
+	{
+		auto clients = m_clients;
+		for (const auto& session : clients)
+			onClientDisconnected(session);
+		if (!clients.empty())
+			m_log << "[info] ElevSafe: record changed -> disconnected clients\n";
 	});
 }
 
